@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Component Set Audit</title>
+  <!-- Full-bleed square: Figma rounds the corners itself where it shows the icon. -->
+  <rect width="128" height="128" fill="#5B45D6"/>
+  <!-- Component symbol: four diamonds -->
+  <g fill="#FFFFFF">
+    <path d="M52 15 L67 30 L52 45 L37 30 Z"/>
+    <path d="M74 37 L89 52 L74 67 L59 52 Z"/>
+    <path d="M52 59 L67 74 L52 89 L37 74 Z"/>
+    <path d="M30 37 L45 52 L30 67 L15 52 Z"/>
+  </g>
+  <!-- Check badge, cut out from the background by a ring -->
+  <circle cx="92" cy="92" r="27" fill="#5B45D6"/>
+  <circle cx="92" cy="92" r="21" fill="#FFFFFF"/>
+  <path d="M82 92.5 L89 99.5 L102.5 85.5" fill="none" stroke="#5B45D6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

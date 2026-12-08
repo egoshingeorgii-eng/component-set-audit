@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Component Set Audit</title>
+<style>
+  :root {
+    --bg: var(--figma-color-bg, #ffffff);
+    --bg-2: var(--figma-color-bg-secondary, #f5f5f5);
+    --bg-hover: var(--figma-color-bg-hover, #f0f0f0);
+    --text: var(--figma-color-text, #1e1e1e);
+    --text-2: var(--figma-color-text-secondary, #6b6b6b);
+    --text-3: var(--figma-color-text-tertiary, #9a9a9a);
+    --border: var(--figma-color-border, #e6e6e6);
+    --brand: var(--figma-color-bg-brand, #0d99ff);
+    --on-brand: var(--figma-color-text-onbrand, #ffffff);
+    --error: #c4281c;   --error-bg: #fdeceb;
+    --warning: #a85b00; --warning-bg: #fff4e0;
+    --info: #1d5fd1;    --info-bg: #eaf1fd;
+    --ok: #1a7f43;      --ok-bg: #e8f6ee;
+    --radius: 8px;
+  }
+  html.figma-dark {
+    --error: #ff8a80;   --error-bg: rgba(255, 99, 87, 0.14);
+    --warning: #ffc266; --warning-bg: rgba(255, 170, 51, 0.14);
+    --info: #8ab4ff;    --info-bg: rgba(102, 153, 255, 0.16);
+    --ok: #6fdc9b;      --ok-bg: rgba(46, 204, 113, 0.14);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 12px/16px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    color: var(--text); background: var(--bg);
+    display: flex; flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; opacity: 0.5; }
+
+  header { padding: 16px 16px 12px; border-bottom: 1px solid var(--border); }
+  .eyebrow { font-size: 10px; line-height: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+  h1 { margin: 2px 0 2px; font-size: 15px; line-height: 22px; font-weight: 600; word-break: break-word; }
+  .meta { color: var(--text-2); }
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn {
+    height: 28px; padding: 0 10px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--bg);
+  }
+  .btn:hover:not(:disabled) { background: var(--bg-hover); }
+  .btn.primary { background: var(--brand); color: var(--on-brand); border-color: transparent; margin-left: auto; }
+  .btn.primary:hover:not(:disabled) { background: var(--brand); filter: brightness(1.06); }
+
+  main { flex: 1; overflow-y: auto; padding: 12px 16px 24px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .tile {
+    text-align: left; padding: 10px 12px; border-radius: var(--radius); border: 1px solid transparent;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .tile .n { font-size: 20px; line-height: 26px; font-weight: 600; }
+  .tile .l { font-weight: 500; }
+  .tile.error { background: var(--error-bg); color: var(--error); }
+  .tile.warning { background: var(--warning-bg); color: var(--warning); }
+  .tile.info { background: var(--info-bg); color: var(--info); }
+  .tile[aria-pressed="true"] { border-color: currentColor; }
+  .filter-note { margin: -8px 0 12px; color: var(--text-2); display: flex; gap: 6px; align-items: center; }
+  .link { background: none; border: 0; padding: 0; color: var(--brand); }
+
+  .check { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; overflow: hidden; }
+  .check > summary {
+    list-style: none; display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; cursor: pointer; user-select: none;
+  }
+  .check > summary::-webkit-details-marker { display: none; }
+  .check > summary:hover { background: var(--bg-hover); }
+  .chev { width: 12px; color: var(--text-3); transition: transform 0.12s ease; flex: none; }
+  .check[open] > summary .chev { transform: rotate(90deg); }
+  .check-name { font-weight: 600; flex: 1; }
+  .pills { display: flex; gap: 4px; }
+  .pill { min-width: 20px; padding: 0 6px; border-radius: 10px; font-size: 11px; line-height: 18px; font-weight: 600; text-align: center; }
+  .pill.error { background: var(--error-bg); color: var(--error); }
+  .pill.warning { background: var(--warning-bg); color: var(--warning); }
+  .pill.info { background: var(--info-bg); color: var(--info); }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .check.passed > summary { cursor: default; }
+  .check.passed > summary:hover { background: none; }
+  .check.passed .chev { visibility: hidden; }
+
+  .finding { display: flex; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--border); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex: none; }
+  .dot.error { background: var(--error); }
+  .dot.warning { background: var(--warning); }
+  .dot.info { background: var(--info); }
+  .f-body { flex: 1; min-width: 0; }
+  .f-title { font-weight: 500; word-break: break-word; }
+  .f-where { color: var(--text-2); margin-top: 2px; word-break: break-word; }
+  .f-detail { color: var(--text-2); margin-top: 4px; }
+  .f-items { margin: 6px 0 0; padding: 0 0 0 14px; color: var(--text); }
+  .f-items li { margin: 1px 0; word-break: break-word; }
+  .f-more { margin-top: 4px; }
+  .codenote { padding: 10px 12px 10px 30px; border-top: 1px solid var(--border); }
+  .cn-text { font-weight: 500; word-break: break-word; }
+  .cn-file { color: var(--text-2); margin-top: 2px; font: 11px/16px ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+  .sel { height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); flex: none; align-self: flex-start; }
+  .sel:hover { background: var(--bg-hover); }
+
+  .state { padding: 48px 24px; text-align: center; color: var(--text-2); }
+  .state strong { display: block; color: var(--text); font-size: 13px; margin-bottom: 4px; }
+  .clean { padding: 14px 16px; border-radius: var(--radius); background: var(--ok-bg); color: var(--ok); margin-bottom: 16px; }
+  .clean strong { display: block; font-size: 13px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 16px; transform: translate(-50%, 8px);
+    background: #1e1e1e; color: #fff; padding: 8px 12px; border-radius: 6px;
+    opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s; max-width: calc(100% - 32px);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .hidden { display: none !important; }
+
+  .codepanel { padding: 10px 16px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .codepanel .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .codepanel label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .codepanel .strong { font-weight: 600; }
+  .codepanel select { height: 28px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; padding: 0 6px; min-width: 0; flex: 1; }
+  .codepanel .muted { color: var(--text-2); }
+  .codepanel .match { color: var(--text); font-weight: 600; }
+  .codepanel .push { margin-left: auto; }
+  .codepanel .settings { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--bg-2); }
+  .help > summary { cursor: pointer; color: var(--brand); list-style: none; }
+  .help > summary::-webkit-details-marker { display: none; }
+  .help p, .help ol { margin: 6px 0 0; color: var(--text-2); }
+  .help ol { padding-left: 16px; }
+  .topline { display: flex; align-items: center; gap: 8px; }
+  .topline .eyebrow { flex: 1; }
+  .seg { display: inline-flex; padding: 2px; border-radius: 6px; background: var(--bg-2); }
+  .seg button { height: 22px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--text-2); font-weight: 500; }
+  .seg button[aria-pressed="true"] { background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+  body.kind-local .ds-only, body.kind-ds .local-only { display: none !important; }
+  .stepbar { border-top: 1px solid var(--border); padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .stepbar .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .stepbar .btn.primary { margin-left: 0; }
+  .step-n { display: inline-flex; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--border); color: var(--text-3); font-size: 10px; font-weight: 600; align-items: center; justify-content: center; flex: none; }
+  .pick, .pick-slot { width: 14px; height: 14px; margin: 0; flex: none; }
+  .llist { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .lc + .lc { border-top: 1px solid var(--border); }
+  .lrow { list-style: none; display: flex; align-items: center; gap: 10px; padding: 9px 12px; cursor: pointer; user-select: none; min-height: 36px; }
+  .lrow::-webkit-details-marker { display: none; }
+  .lrow:hover { background: var(--bg-hover); }
+  .lc[open] > .lrow .chev, .lf[open] > .lrow .chev { transform: rotate(90deg); }
+  .lc.passed > .lrow { cursor: default; }
+  .lc.passed > .lrow:hover { background: none; }
+  .lc.passed > .lrow .chev { visibility: hidden; }
+  .lt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ln { font-weight: 600; }
+  .lt2 { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .lt2 .ln, .lsub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lsub { color: var(--text-2); font-size: 11px; }
+  .lorigin { padding: 8px 12px 8px 58px; color: var(--text-2); border-bottom: 1px solid var(--border); }
+  .cw { white-space: nowrap; }
+  .cw.error { color: var(--error); }
+  .cw.warning { color: var(--warning); }
+  .cw.ok { color: var(--ok); }
+  .sep { color: var(--text-3); margin: 0 4px; }
+  .lt .dot { display: inline-block; margin: 0 8px 1px 0; vertical-align: middle; }
+  .cnts { display: flex; align-items: center; color: var(--text-2); flex: none; }
+  .lfs { border-top: 1px solid var(--border); background: var(--bg-2); }
+  .lf .lrow { padding-left: 34px; }
+  .lf + .lf { border-top: 1px solid var(--border); }
+  .lbody { padding: 0 12px 10px 82px; }
+  .lbody .f-where { margin-top: 0; }
+  .mini { border: 0; background: none; color: var(--text-2); padding: 0 2px; flex: none; visibility: hidden; }
+  .lrow:hover .mini, .mini:focus-visible { visibility: visible; }
+  .mini:hover { color: var(--brand); }
+  .ltools { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--text); }
+  .ltools .push { flex: 1; }
+  .link.quiet { color: var(--text-2); }
+  .muted { color: var(--text-2); }
+  .steprow { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+  .steprow .btn.primary { margin-left: 0; }
+  .help code { font: 11px/16px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg-2); padding: 0 3px; border-radius: 3px; color: var(--text); }
+</style>
+</head>
+<body class="kind-ds">
+<header>
+  <div class="topline">
+    <div class="eyebrow">Component Set Audit</div>
+    <div class="seg" role="group" aria-label="What you are checking">
+      <button id="kind-ds" aria-pressed="true" title="A component in the design system file">Design system</button>
+      <button id="kind-local" aria-pressed="false" title="A local component in a product file, next to the flows">Local</button>
+    </div>
+  </div>
+  <h1 id="title">Nothing selected</h1>
+  <div class="meta" id="meta">Select a component set or a component to start.</div>
+  <div class="actions">
+    <button class="btn ds-only" id="rerun">Re-run</button>
+    <button class="btn ds-only" id="copy" disabled>Copy as Markdown</button>
+    <button class="btn primary ds-only" id="place" disabled>Place report on canvas</button>
+    <span class="steprow local-only"><span class="step-n">1</span><button class="btn primary" id="local-run" disabled>Check</button></span>
+  </div>
+</header>
+<section class="codepanel ds-only" id="codepanel">
+  <div class="row">
+    <label><input type="checkbox" id="code-enabled"> <span class="strong">Check against code</span></label>
+    <button class="link push" id="code-settings-toggle" aria-expanded="false">Settings</button>
+  </div>
+  <div class="row hidden" id="code-status">
+    <span id="code-status-text"></span>
+    <button class="link" id="code-change">Change</button>
+  </div>
+  <div class="row hidden" id="code-pick-row">
+    <select id="code-pick" title="Compare this set with a component of your choice"></select>
+    <button class="btn hidden" id="code-unlink">Back to automatic</button>
+  </div>
+  <div class="settings hidden" id="code-settings">
+    <div class="row">
+      <span class="muted">Code</span>
+      <select id="code-manifest" title="Code manifest to compare with"></select>
+      <button class="btn" id="code-load-btn">Load manifest…</button>
+      <button class="btn" id="code-remove" title="Forget this manifest">Remove</button>
+      <input type="file" id="code-file" accept=".json,application/json" class="hidden">
+    </div>
+    <div class="row">
+      <span class="muted">Find the component by</span>
+      <label><input type="checkbox" id="code-sb"> Storybook links</label>
+      <label><input type="checkbox" id="code-name"> Same name</label>
+    </div>
+    <details class="help">
+      <summary>How the code check works</summary>
+      <p>The plugin never reads your repository. A script builds a <b>code manifest</b>: one JSON file with the library's components, their props and allowed values, which ones are built from parts, and, if you use Storybook, which Figma set each story links to.</p>
+      <ol>
+        <li>Build it from a fresh <code>main</code>: <code>node code-manifest/build-manifest.mjs --repo &lt;repo&gt; --storybook &lt;stories folder&gt;</code>. Add <code>--ref &lt;branch&gt;</code> to compare with another branch.</li>
+        <li>Load the file here once. The plugin keeps it on this computer, up to three at a time (for example main and a branch).</li>
+        <li>When the code changes, build it again and load the new file. The line at the top shows which branch and commit you are comparing with.</li>
+      </ol>
+      <p>A set finds its component in this order: a link you made by hand, then a Storybook link (the set's node id in a <code>FIGMA</code> const, and the names must agree), then the same name (<i>Checkbox v2</i> = <code>CheckboxV2</code>). Nothing else is guessed: a set without a match says so.</p>
+      <p>Hover, focus and pressed count as CSS states. Disabled, invalid, loading and similar states need a prop.</p>
+    </details>
+  </div>
+</section>
+<main id="main">
+  <div class="state"><strong>Checking the selection…</strong></div>
+</main>
+<footer class="stepbar local-only hidden" id="local-bar">
+  <div class="row">
+    <span class="step-n">3</span>
+    <button class="btn primary" id="copy-prompt" disabled>Copy prompt for agent</button>
+    <span class="muted" id="pick-count">Pick issues above first.</span>
+  </div>
+  <div class="row">
+    <span class="step-n">4</span>
+    <span class="muted">Report:</span>
+    <button class="link" id="local-place">Place on canvas</button>
+    <button class="link" id="local-copy">Copy as Markdown</button>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var state = { report: null, markdown: '', filter: null, open: {} };
+  var kind = 'ds';
+  var loc = { selection: null, run: null, markdown: '', picked: {}, open: {}, working: null, empty: null, error: null, prompt: '' };
+  var SEV = { error: 'Error', warning: 'Warning', info: 'Info' };
+  var SEV_PLURAL = { error: 'Errors', warning: 'Warnings', info: 'Info' };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function count(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+
+  function send(msg) { parent.postMessage({ pluginMessage: msg }, '*'); }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  var toastTimer = null;
+  function toast(text) {
+    var t = $('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+
+  function setHeader(title, meta, hasReport) {
+    $('title').textContent = title;
+    $('meta').textContent = meta;
+    $('copy').disabled = !hasReport;
+    $('place').disabled = !hasReport;
+  }
+
+  function showState(title, text) {
+    $('main').innerHTML = '<div class="state"><strong>' + esc(title) + '</strong>' + esc(text || '') + '</div>';
+  }
+
+  function where(f, total) {
+    var parts = [];
+    if (f.variants.length) {
+      if (f.variants.length === total && total > 1) parts.push('All ' + total + ' variants');
+      else if (f.variants.length <= 2) parts.push(f.variants.join('; '));
+      else parts.push(f.variants.slice(0, 2).join('; ') + ' +' + (f.variants.length - 2) + ' more');
+    }
+    if (f.path) parts.push(f.path);
+    return parts.join(' · ');
+  }
+
+  var CHEV = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function renderFinding(f, total) {
+    var html = '<div class="finding">';
+    html += '<span class="dot ' + f.severity + '" title="' + SEV[f.severity] + '"></span>';
+    html += '<div class="f-body"><div class="f-title">' + esc(f.title) + '</div>';
+    var w = where(f, total);
+    if (w) html += '<div class="f-where" title="' + esc(f.variants.join('\n')) + '">' + esc(w) + '</div>';
+    if (f.detail) html += '<div class="f-detail">' + esc(f.detail) + '</div>';
+    if (f.items.length) {
+      var expanded = !!state.open['items:' + f.id];
+      var shown = expanded ? f.items : f.items.slice(0, 4);
+      html += '<ul class="f-items">' + shown.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>';
+      if (f.items.length > 4) {
+        html += '<div class="f-more"><button class="link" data-items="' + f.id + '">'
+          + (expanded ? 'Show less' : 'Show all ' + f.items.length) + '</button></div>';
+      }
+    }
+    html += '</div>';
+    if (f.nodeIds.length) {
+      html += '<button class="sel" data-select="' + f.id + '" title="Select on canvas">Select'
+        + (f.nodeIds.length > 1 ? ' ' + f.nodeIds.length : '') + '</button>';
+    }
+    return html + '</div>';
+  }
+
+  function render() {
+    var r = state.report;
+    if (!r) return;
+    var c = r.counts.bySeverity;
+    var html = '<div class="tiles">';
+    ['error', 'warning', 'info'].forEach(function (s) {
+      var label = s === 'info' ? 'Info' : (c[s] === 1 ? SEV[s] : SEV_PLURAL[s]);
+      html += '<button class="tile ' + s + '" data-filter="' + s + '" aria-pressed="' + (state.filter === s) + '">'
+        + '<span class="n">' + c[s] + '</span><span class="l">' + label + '</span></button>';
+    });
+    html += '</div>';
+    if (state.filter) {
+      html += '<div class="filter-note">Showing ' + SEV_PLURAL[state.filter].toLowerCase() + ' only. '
+        + '<button class="link" data-filter="">Show all</button></div>';
+    }
+    if (!r.findings.length) {
+      html += '<div class="clean"><strong>No issues found</strong>This set passes every check.</div>';
+    }
+    r.checks.forEach(function (check) {
+      var n = r.counts.byCheck[check.id];
+      var list = r.findings.filter(function (f) {
+        return f.check === check.id && (!state.filter || f.severity === state.filter);
+      });
+      var total = n.error + n.warning + n.info;
+      if (state.filter && !list.length) return;
+      var pills = '';
+      if (!total) pills = '<span class="pill ok">Passed</span>';
+      ['error', 'warning', 'info'].forEach(function (s) {
+        if (n[s] && (!state.filter || state.filter === s)) pills += '<span class="pill ' + s + '" title="' + n[s] + ' ' + SEV[s].toLowerCase() + '">' + n[s] + '</span>';
+      });
+      var isOpen = state.open[check.id] !== undefined ? state.open[check.id] : (n.error + n.warning > 0);
+      var note = check.id === 'code' && r.code && r.code.note ? r.code : null;
+      if (!total && !note) {
+        html += '<details class="check passed"><summary>' + CHEV + '<span class="check-name">' + esc(check.label) + '</span><span class="pills">' + pills + '</span></summary></details>';
+        return;
+      }
+      html += '<details class="check" data-check="' + check.id + '"' + (isOpen ? ' open' : '') + '>'
+        + '<summary>' + CHEV + '<span class="check-name">' + esc(check.label) + '</span><span class="pills">' + pills + '</span></summary>';
+      if (note) {
+        html += '<div class="codenote"><div class="cn-text">' + esc(note.note) + '</div>'
+          + (note.file ? '<div class="cn-file">' + esc(note.file) + '</div>' : '') + '</div>';
+      }
+      list.forEach(function (f) { html += renderFinding(f, r.variantCount); });
+      html += '</details>';
+    });
+    var main = $('main');
+    var scroll = main.scrollTop;
+    main.innerHTML = html;
+    main.scrollTop = scroll;
+  }
+
+  function findingById(id) {
+    var list = state.report ? state.report.findings : [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  $('main').addEventListener('click', function (e) {
+    var t = e.target.closest('button, summary');
+    if (!t) return;
+    if (kind === 'local') { onLocalClick(e, t); return; }
+    if (t.tagName === 'SUMMARY') {
+      var d = t.parentElement;
+      if (d.classList.contains('passed')) { e.preventDefault(); return; }
+      state.open[d.getAttribute('data-check')] = !d.open;
+      return;
+    }
+    if (t.hasAttribute('data-filter')) {
+      var f = t.getAttribute('data-filter');
+      state.filter = (!f || state.filter === f) ? null : f;
+      render();
+    } else if (t.hasAttribute('data-select')) {
+      var found = findingById(t.getAttribute('data-select'));
+      if (found) send({ type: 'select', nodeIds: found.nodeIds });
+    } else if (t.hasAttribute('data-items')) {
+      var key = 'items:' + t.getAttribute('data-items');
+      state.open[key] = !state.open[key];
+      render();
+    }
+  });
+
+  function copyText(text) {
+    var ok = false;
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+    document.body.removeChild(ta);
+    if (ok) return Promise.resolve();
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return Promise.reject(new Error('Clipboard unavailable'));
+  }
+
+  $('copy').addEventListener('click', function () {
+    copyText(state.markdown).then(
+      function () { toast('Markdown copied to the clipboard.'); },
+      function () { toast('Could not copy. Your browser blocked the clipboard.'); }
+    );
+  });
+  $('place').addEventListener('click', function () {
+    $('place').disabled = true;
+    send({ type: 'place' });
+  });
+  $('rerun').addEventListener('click', function () { send({ type: 'rerun' }); });
+
+  var code = { state: null, settingsOpen: false, pickOpen: false };
+  var VIA = { manual: 'linked by hand', storybook: 'Storybook link', name: 'same name' };
+
+  function sendSettings() {
+    send({ type: 'code-settings', enabled: $('code-enabled').checked, useStorybook: $('code-sb').checked, useName: $('code-name').checked });
+  }
+
+  function renderCode() {
+    var s = code.state;
+    if (!s) return;
+    var active = s.manifests[s.active];
+    $('code-enabled').checked = s.enabled;
+    $('code-sb').checked = s.useStorybook;
+    $('code-name').checked = s.useName;
+    $('code-settings-toggle').classList.toggle('hidden', !s.enabled);
+    // Settings stay folded away unless asked for, or there is nothing loaded yet.
+    var showSettings = s.enabled && (code.settingsOpen || !active);
+    $('code-settings').classList.toggle('hidden', !showSettings);
+    $('code-settings-toggle').textContent = showSettings && active ? 'Hide settings' : 'Settings';
+
+    var sel = $('code-manifest');
+    if (!active) {
+      sel.innerHTML = '<option>No manifest loaded</option>';
+      sel.disabled = true;
+      $('code-remove').disabled = true;
+    } else {
+      sel.innerHTML = s.manifests.map(function (m, i) {
+        return '<option value="' + i + '"' + (i === s.active ? ' selected' : '') + '>' + esc(m.label) + '</option>';
+      }).join('');
+      sel.disabled = s.manifests.length < 2;
+      $('code-remove').disabled = false;
+    }
+
+    var r = state.report;
+    var showStatus = s.enabled && !!active && s.hasSet && !!(r && r.code);
+    $('code-status').classList.toggle('hidden', !showStatus);
+    var matched = showStatus && !!r.code.component;
+    if (showStatus) {
+      var html;
+      if (matched) html = 'Compared with <span class="match">' + esc(r.code.component) + '</span> <span class="muted">(' + VIA[r.code.via] + ') · ' + esc(active.label) + '</span>';
+      else if (r.code.candidates && r.code.candidates.length) html = '<span class="match">Several components could match.</span> <span class="muted">Pick one below.</span>';
+      else if (r.code.storybookOnly) html = '<span class="match">Not in the library yet.</span> <span class="muted">Storybook shows it with its own ' + esc(r.code.storybookOnly) + '.</span>';
+      else html = '<span class="match">No component found in code.</span> <span class="muted">Pick one below, or leave it.</span>';
+      $('code-status-text').innerHTML = html;
+    }
+    $('code-change').classList.toggle('hidden', !matched || code.pickOpen);
+    // The picker is only needed when nothing matched, or when asked to change.
+    var showPick = showStatus && (!matched || code.pickOpen || !!s.link);
+    $('code-pick-row').classList.toggle('hidden', !showPick);
+    if (showPick) {
+      $('code-pick').innerHTML = '<option value="">' + (s.link ? 'Compared with ' + esc(s.link) + ' (picked by hand)' : 'Pick a component…') + '</option>'
+        + s.componentNames.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+      $('code-pick').value = '';
+      $('code-unlink').classList.toggle('hidden', !s.link);
+    }
+  }
+
+  $('code-settings-toggle').addEventListener('click', function () { code.settingsOpen = !code.settingsOpen; renderCode(); });
+  $('code-change').addEventListener('click', function () { code.pickOpen = true; renderCode(); });
+  $('code-enabled').addEventListener('change', sendSettings);
+  $('code-sb').addEventListener('change', sendSettings);
+  $('code-name').addEventListener('change', sendSettings);
+  $('code-manifest').addEventListener('change', function () { send({ type: 'code-active', index: Number($('code-manifest').value) }); });
+  $('code-remove').addEventListener('click', function () { send({ type: 'code-remove' }); });
+  $('code-load-btn').addEventListener('click', function () { $('code-file').value = ''; $('code-file').click(); });
+  $('code-file').addEventListener('change', function () {
+    var f = $('code-file').files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () { send({ type: 'code-load', text: String(reader.result), fileName: f.name }); };
+    reader.onerror = function () { toast('Could not read ' + f.name + '.'); };
+    reader.readAsText(f);
+  });
+  $('code-pick').addEventListener('change', function () {
+    var v = $('code-pick').value;
+    if (v) { code.pickOpen = false; send({ type: 'code-link', component: v }); }
+  });
+  $('code-unlink').addEventListener('click', function () { code.pickOpen = false; send({ type: 'code-link', component: null }); });
+
+  function applyFileKind(next) {
+    kind = next === 'local' ? 'local' : 'ds';
+    document.body.className = 'kind-' + kind;
+    $('kind-ds').setAttribute('aria-pressed', String(kind === 'ds'));
+    $('kind-local').setAttribute('aria-pressed', String(kind === 'local'));
+    if (kind === 'local') { renderLocal(); return; }
+    if (state.report) render();
+    else {
+      setHeader('Nothing selected', 'Select a component set or a component to start.', false);
+      showState('Checking the selection…', '');
+    }
+  }
+
+  // ------------------------------------------------------------ local mode
+  // 1 Check the selected section · 2 pick issues, copy a prompt for an agent ·
+  // 3 the report. Nothing runs on selection change.
+
+  function localCounts(run) {
+    var c = { error: 0, warning: 0, info: 0 };
+    run.components.forEach(function (x) {
+      var s = x.report.counts.bySeverity;
+      c.error += s.error; c.warning += s.warning; c.info += s.info;
+    });
+    return c;
+  }
+
+  function localFinding(ci, fid) {
+    var x = loc.run && loc.run.components[ci];
+    if (!x) return null;
+    for (var i = 0; i < x.report.findings.length; i++) if (x.report.findings[i].id === fid) return x.report.findings[i];
+    return null;
+  }
+
+  function pickedIds() {
+    return Object.keys(loc.picked).filter(function (k) { return loc.picked[k]; });
+  }
+
+  function localHeader() {
+    var s = loc.selection;
+    var title, meta;
+    if (loc.working) {
+      title = 'Checking ' + (loc.working.done + 1) + ' of ' + loc.working.total + '…';
+      meta = loc.working.name;
+    } else if (loc.run) {
+      var c = localCounts(loc.run);
+      var parts = [count(loc.run.components.length, 'component')];
+      if (c.error) parts.push(count(c.error, 'error'));
+      if (c.warning) parts.push(count(c.warning, 'warning'));
+      if (c.info) parts.push(c.info + ' info');
+      title = loc.run.name;
+      meta = parts.join(' · ') + ' · ' + loc.run.date;
+    } else {
+      title = 'Local components';
+      meta = s && s.count ? '“' + s.label + '” · ' + count(s.count, 'component') : 'Select the section with your local components.';
+    }
+    $('title').textContent = title;
+    $('meta').textContent = meta;
+    var n = s && s.count ? s.count : 0;
+    $('local-run').disabled = !!loc.working || !n;
+    $('local-run').textContent = loc.run && n ? 'Check again' : n ? 'Check ' + count(n, 'component') : 'Check';
+  }
+
+  function localBar() {
+    $('local-bar').classList.toggle('hidden', !loc.run || !!loc.working);
+    var n = pickedIds().length;
+    $('copy-prompt').disabled = !n;
+    $('copy-prompt').textContent = n ? 'Copy prompt for agent (' + n + ')' : 'Copy prompt for agent';
+    $('pick-count').textContent = n ? count(n, 'issue') + ' picked.' : 'Pick issues above first.';
+  }
+
+  var KIND = { thin: 'Wraps a library component', composite: 'Library parts + own layers', own: 'Fully local' };
+
+  function sevCounts(n) {
+    var parts = [];
+    if (n.error) parts.push('<span class="cw error">' + count(n.error, 'error') + '</span>');
+    if (n.warning) parts.push('<span class="cw warning">' + count(n.warning, 'warning') + '</span>');
+    if (n.info) parts.push('<span class="cw">' + n.info + ' info</span>');
+    return parts.length ? parts.join('<span class="sep">·</span>') : '<span class="cw ok">No issues</span>';
+  }
+
+  function compSub(x) {
+    var parts = [KIND[x.kind] || ''];
+    if (typeof x.usage === 'number') parts.push(x.usage ? 'used ' + (x.usage === 1 ? 'once' : x.usage + ' times') : 'not used yet');
+    return parts.filter(Boolean).join(' · ');
+  }
+
+  function renderLocalFinding(f, ci, total) {
+    var id = 'c' + ci + ':' + f.id;
+    var open = !!loc.open['f:' + id];
+    var html = '<details class="lf" data-lf="' + id + '"' + (open ? ' open' : '') + '><summary class="lrow">';
+    html += CHEV;
+    html += '<input type="checkbox" class="pick" data-pick="' + id + '"' + (loc.picked[id] ? ' checked' : '') + ' aria-label="Fix with an agent">';
+    html += '<span class="lt" title="' + esc(f.title) + '"><i class="dot ' + f.severity + '" title="' + SEV[f.severity] + '"></i>' + esc(f.title) + '</span>';
+    if (f.nodeIds.length) html += '<button class="mini" data-lselect="' + id + '" title="Select on canvas">Select</button>';
+    html += '</summary><div class="lbody">';
+    var w = where(f, total);
+    if (w) html += '<div class="f-where">' + esc(w) + '</div>';
+    if (f.detail) html += '<div class="f-detail">' + esc(f.detail) + '</div>';
+    if (f.items.length) {
+      var expanded = !!loc.open['items:' + id];
+      var shown = expanded ? f.items : f.items.slice(0, 4);
+      html += '<ul class="f-items">' + shown.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>';
+      if (f.items.length > 4) {
+        html += '<div class="f-more"><button class="link" data-litems="' + id + '">'
+          + (expanded ? 'Show less' : 'Show all ' + f.items.length) + '</button></div>';
+      }
+    }
+    return html + '</div></details>';
+  }
+
+  function compPickState(x, ci) {
+    var n = 0;
+    x.report.findings.forEach(function (f) { if (loc.picked['c' + ci + ':' + f.id]) n += 1; });
+    return n === 0 ? 'none' : n === x.report.findings.length ? 'all' : 'some';
+  }
+
+  function renderLocal() {
+    if (kind !== 'local') return;
+    localHeader();
+    localBar();
+    var html = '';
+    var s = loc.selection;
+    if (loc.working) {
+      html = '<div class="state"><strong>Checking ' + (loc.working.done + 1) + ' of ' + loc.working.total + '…</strong>' + esc(loc.working.name) + '</div>';
+    } else if (loc.error) {
+      html = '<div class="state"><strong>Something went wrong</strong>' + esc(loc.error) + '</div>';
+    } else if (!loc.run) {
+      if (loc.empty) html = '<div class="state"><strong>Nothing to check</strong>' + esc(loc.empty) + '</div>';
+      else if (s && s.count) html = '<div class="state"><strong>Ready</strong>Press Check to audit ' + count(s.count, 'component') + ' in “' + esc(s.label) + '”.</div>';
+      else html = '<div class="state"><strong>Select a section</strong>' + esc((s && s.message) || 'Select the section that holds your local components, then press Check.') + '</div>';
+    } else {
+      var any = pickedIds().length > 0;
+      html += '<div class="ltools"><span class="step-n">2</span><span>Pick issues to fix</span>'
+        + '<span class="push"></span><button class="link" data-pickall="warn">Pick errors and warnings</button>'
+        + (any ? '<button class="link quiet" data-pickall="none">Clear</button>' : '') + '</div>';
+      html += '<div class="llist">';
+      loc.run.components.forEach(function (x, ci) {
+        var r = x.report;
+        var n = r.counts.bySeverity;
+        var has = r.findings.length > 0;
+        var open = !!loc.open['comp:' + ci];
+        html += '<details class="lc' + (has ? '' : ' passed') + '" data-lcomp="' + ci + '"' + (open && has ? ' open' : '') + '><summary class="lrow">';
+        html += CHEV;
+        html += has ? '<input type="checkbox" class="pick" data-pickcomp="' + ci + '"' + (compPickState(x, ci) === 'all' ? ' checked' : '') + ' aria-label="Pick all issues of ' + esc(x.name) + '">' : '<span class="pick-slot"></span>';
+        html += '<span class="lt2"><span class="ln">' + esc(x.name) + '</span>'
+          + '<span class="lsub">' + esc(compSub(x)) + '</span></span>';
+        html += '<span class="cnts">' + sevCounts(n) + '</span></summary>';
+        if (has) {
+          html += '<div class="lfs">';
+          if (r.origin) html += '<div class="lorigin">' + esc(r.origin.split(' \u00B7 ')[0]) + '</div>';
+          r.findings.forEach(function (f) { html += renderLocalFinding(f, ci, r.variantCount); });
+          html += '</div>';
+        }
+        html += '</details>';
+      });
+      html += '</div>';
+    }
+    var main = $('main');
+    var scroll = main.scrollTop;
+    main.innerHTML = html;
+    main.scrollTop = scroll;
+    if (loc.run) {
+      loc.run.components.forEach(function (x, ci) {
+        var cb = main.querySelector('[data-pickcomp="' + ci + '"]');
+        if (cb) cb.indeterminate = compPickState(x, ci) === 'some';
+      });
+    }
+  }
+
+  function pickChanged() {
+    localBar();
+    send({ type: 'prompt-ids', ids: pickedIds() });
+  }
+
+  function onLocalClick(e, t) {
+    if (e.target.tagName === 'INPUT') return; // a checkbox in a row: pick, do not fold
+    if (t.hasAttribute('data-lselect')) {
+      e.preventDefault();
+      var parts = t.getAttribute('data-lselect').split(':');
+      var f = localFinding(Number(parts[0].slice(1)), parts[1]);
+      if (f) send({ type: 'select', nodeIds: f.nodeIds });
+      return;
+    }
+    if (t.tagName === 'SUMMARY') {
+      var d = t.parentElement;
+      if (d.hasAttribute('data-lcomp')) {
+        var comp = loc.run.components[Number(d.getAttribute('data-lcomp'))];
+        if (comp) send({ type: 'select', nodeIds: [comp.id] });
+      }
+      if (d.classList.contains('passed')) { e.preventDefault(); return; }
+      var key = d.hasAttribute('data-lcomp') ? 'comp:' + d.getAttribute('data-lcomp') : 'f:' + d.getAttribute('data-lf');
+      loc.open[key] = !d.open;
+      return;
+    }
+    if (t.hasAttribute('data-litems')) {
+      var k = 'items:' + t.getAttribute('data-litems');
+      loc.open[k] = !loc.open[k];
+      renderLocal();
+    } else if (t.hasAttribute('data-pickall')) {
+      var how = t.getAttribute('data-pickall');
+      loc.picked = {};
+      if (how !== 'none') {
+        loc.run.components.forEach(function (x, ci) {
+          x.report.findings.forEach(function (f) {
+            if (how === 'all' || f.severity !== 'info') loc.picked['c' + ci + ':' + f.id] = true;
+          });
+        });
+      }
+      renderLocal();
+      pickChanged();
+    }
+  }
+
+  $('main').addEventListener('change', function (e) {
+    var t = e.target;
+    if (kind !== 'local') return;
+    if (t.hasAttribute('data-pick')) {
+      loc.picked[t.getAttribute('data-pick')] = t.checked;
+    } else if (t.hasAttribute('data-pickcomp')) {
+      var ci = Number(t.getAttribute('data-pickcomp'));
+      loc.run.components[ci].report.findings.forEach(function (f) { loc.picked['c' + ci + ':' + f.id] = t.checked; });
+    } else {
+      return;
+    }
+    renderLocal();
+    pickChanged();
+  });
+
+  $('local-run').addEventListener('click', function () {
+    loc.empty = null;
+    loc.error = null;
+    loc.working = { done: 0, total: (loc.selection && loc.selection.count) || 0, name: '' };
+    renderLocal();
+    send({ type: 'local-run' });
+  });
+  $('copy-prompt').addEventListener('click', function () {
+    if (!loc.prompt) { toast('Pick at least one issue.'); return; }
+    copyText(loc.prompt).then(
+      function () { toast('Prompt copied. Paste it to an agent that can edit Figma.'); },
+      function () { toast('Could not copy. Your browser blocked the clipboard.'); }
+    );
+  });
+  $('local-place').addEventListener('click', function () { send({ type: 'local-place' }); });
+  $('local-copy').addEventListener('click', function () {
+    copyText(loc.markdown).then(
+      function () { toast('Report copied as Markdown.'); },
+      function () { toast('Could not copy. Your browser blocked the clipboard.'); }
+    );
+  });
+
+  function onLocalMessage(msg) {
+    if (msg.type === 'local-selection') {
+      loc.selection = msg;
+      if (!loc.working) { localHeader(); if (!loc.run) renderLocal(); }
+    } else if (msg.type === 'local-working') {
+      loc.working = { done: msg.done, total: msg.total, name: msg.name };
+      renderLocal();
+    } else if (msg.type === 'local-report') {
+      loc.working = null;
+      loc.run = msg.run;
+      loc.markdown = msg.markdown;
+      loc.picked = {};
+      loc.open = {};
+      loc.prompt = '';
+      renderLocal();
+    } else if (msg.type === 'local-empty') {
+      loc.working = null;
+      loc.run = null;
+      loc.empty = msg.message;
+      renderLocal();
+    } else if (msg.type === 'prompt-text') {
+      loc.prompt = msg.text;
+    } else {
+      return false;
+    }
+    return true;
+  }
+  $('kind-ds').addEventListener('click', function () { applyFileKind('ds'); send({ type: 'file-kind', kind: 'ds' }); });
+  $('kind-local').addEventListener('click', function () { applyFileKind('local'); send({ type: 'file-kind', kind: 'local' }); });
+
+  window.onmessage = function (e) {
+    var msg = e.data && e.data.pluginMessage;
+    if (!msg) return;
+    if (msg.type === 'file-kind') { applyFileKind(msg.kind); return; }
+    if (onLocalMessage(msg)) return;
+    if (msg.type === 'toast') {
+      if (state.report) $('place').disabled = false;
+      toast(msg.message);
+      return;
+    }
+    if (kind === 'local') {
+      if (msg.type === 'error') { loc.working = null; loc.error = msg.message; renderLocal(); }
+      return; // Design system messages wait until the switch goes back
+    }
+    if (msg.type === 'code-state') {
+      code.state = msg;
+      renderCode();
+      return;
+    }
+    if (msg.type === 'working') {
+      if (!state.report || state.report.setName !== msg.setName) showState('Auditing ' + msg.setName + '…', '');
+    } else if (msg.type === 'report') {
+      var sameSet = state.report && state.report.setId === msg.report.setId;
+      state.report = msg.report;
+      state.markdown = msg.markdown;
+      if (!sameSet) { state.open = {}; state.filter = null; code.pickOpen = false; }
+      var r = msg.report;
+      var size = r.single ? 'Single component' : count(r.variantCount, 'variant') + ' · ' + count(r.variantPropertyCount, 'variant property', 'variant properties');
+      setHeader(r.setName, size + ' · ' + count(r.otherPropertyCount, 'other property', 'other properties')
+        + (r.origin ? ' · ' + r.origin : '') + ' · ' + r.date, true);
+      render();
+      renderCode();
+    } else if (msg.type === 'empty') {
+      state.report = null;
+      if (code.state) { code.state.hasSet = false; renderCode(); }
+      setHeader('Nothing selected', 'Select a component set or a component to start.', false);
+      showState('Nothing to audit', msg.message);
+    } else if (msg.type === 'error') {
+      showState('Something went wrong', msg.message);
+    } else if (msg.type === 'toast') {
+      if (state.report) $('place').disabled = false;
+      toast(msg.message);
+    }
+  };
+
+  send({ type: 'ready' });
+})();
+</script>
+</body>
+</html>
